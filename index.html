@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="logos/favicon-cercle-vert.png">
 <style>
   :root {
     --vert: #506554;
@@ -37,14 +38,7 @@
   }
   header .logo {
     width: 48px; height: 48px; border-radius: 50%;
-    background: var(--vert);
-    border: 2px solid var(--beige-vert);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 600; font-size: 24px; position: relative;
-  }
-  header .logo::after {
-    content: ""; position: absolute; top: 7px; right: 11px;
-    width: 8px; height: 8px; border-radius: 50%; background: var(--beige-vert);
+    flex: 0 0 auto;
   }
   header h1 { font-size: 19px; font-weight: 600; letter-spacing: .5px; }
   header p { font-size: 12.5px; color: rgba(255,255,255,.75); margin-top: 2px; }
@@ -132,7 +126,7 @@
 <body>
 
 <header>
-  <div class="logo">a</div>
+  <img class="logo" src="logos/favicon-cercle-vert.png" alt="Abriculteurs" width="48" height="48">
   <div>
     <h1>InstaViz <span style="font-weight:400; color:var(--beige-vert)">abriculteurs</span></h1>
     <p>Transformez une information écrite en publication visuelle dynamique — charte graphique Abriculteurs 2022</p>
@@ -227,6 +221,18 @@ Répondez aux demandes sous 24 h</textarea>
   let animT = 1;
   let exporting = false;
 
+  // ---- Logos officiels (charte 2022, fournis par la marque) ----
+  const LOGOS = {
+    vert: Object.assign(new Image(), { src: "logos/logo-signature-vert.png" }),
+    blanc: Object.assign(new Image(), { src: "logos/logo-signature-blanc.png" }),
+    favicon: Object.assign(new Image(), { src: "logos/favicon-cercle-vert.png" }),
+  };
+  let logosReady = false;
+  Promise.all(Object.values(LOGOS).map(im => new Promise(res => {
+    if (im.complete) return res();
+    im.onload = res; im.onerror = res;
+  }))).then(() => { logosReady = true; render(); });
+
   const themesEl = $("themes");
   THEMES.forEach((t, i) => {
     const d = document.createElement("div");
@@ -320,32 +326,21 @@ Répondez aux demandes sous 24 h</textarea>
     ctx.restore();
   }
 
-  // Bloc marque : "abriculteurs" avec point beige sur le i + signature.
-  // Reproduit la construction du logo (lettres + points) sans le déformer.
+  // Bloc marque officiel : logo image (jamais déformé ni recoloré),
+  // version verte sur fond clair, version blanche sur fond vert.
+  // Zone de protection : marge latérale égale à la hauteur du logo.
   function drawBrandBlock(W, H, cy, alpha) {
+    if (!logosReady) return;
     const T = THEMES[theme];
-    const word = "abriculteurs";
-    const size = 56;
+    const onGreen = T.bg === VERT;
+    const im = onGreen ? LOGOS.blanc : LOGOS.vert;
+    if (!im.naturalWidth) return;
+    const maxW = W - W * 0.18;
+    const h = Math.min(96, maxW * im.naturalHeight / im.naturalWidth);
+    const w = h * im.naturalWidth / im.naturalHeight;
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = `600 ${size}px 'Poppins', sans-serif`;
-    ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
-    const w = ctx.measureText(word).width;
-    const x = (W - w) / 2;
-    ctx.fillStyle = T.text;
-    ctx.fillText(word, x, cy);
-    // point beige au-dessus du "i" (3e voyelle : a-b-r-i)
-    const pre = "abr";
-    const dotX = x + ctx.measureText(pre).width + ctx.measureText("i").width / 2;
-    ctx.fillStyle = T.accent;
-    ctx.beginPath(); ctx.arc(dotX, cy - size * 0.78, size * 0.085, 0, 7); ctx.fill();
-    // signature
-    ctx.font = `500 ${Math.round(size * 0.24)}px 'Poppins', sans-serif`;
-    ctx.textAlign = "center";
-    ctx.fillStyle = T.muted;
-    const sig = "PRODUCTEURS DE SATISFACTION IMMOBILIÈRE";
-    const sig2 = sig.replace("PRODUCTEURS DE SATISFACTION IMMOBILIÈRE", "Producteurs de satisfaction immobilière");
-    ctx.fillText(sig2, W / 2, cy + size * 0.42);
+    ctx.drawImage(im, (W - w) / 2, cy - h * 0.82, w, h);
     ctx.restore();
   }
 
